@@ -1,0 +1,227 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TrueMarket{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}TrueMarket mahsulotlari, kategoriyalari va blog sahifalari.{% endblock %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=Commissioner:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body data-authenticated="{% if request.user.is_authenticated %}true{% else %}false{% endif %}">
+    <div class="site-shell">
+        <div class="ambient ambient-one"></div>
+        <div class="ambient ambient-two"></div>
+        <div class="grid-glow"></div>
+
+        <header class="site-header">
+            <div class="container header-bar">
+                <a class="brand" href="{% url 'index' %}">
+                    <span class="brand-mark"><i class="bi bi-bag-heart-fill"></i></span>
+                    <span>
+                        <strong>TrueMarket</strong>
+                        <small>Online store</small>
+                    </span>
+                </a>
+
+                <form class="header-search" action="{% url 'product-search' %}" method="get">
+                    {% if categories %}
+                        <div class="catalog-dropdown" data-catalog-dropdown data-submit-on-select="true">
+                            <input type="hidden" name="category" value="{{ request.GET.category|default:'' }}" data-catalog-input>
+                            <button class="catalog-trigger" type="button" aria-expanded="false" data-catalog-trigger>
+                                <span class="catalog-trigger__label" data-catalog-label>
+                                    {% if request.GET.category %}{{ request.GET.category }}{% else %}Barcha kataloglar{% endif %}
+                                </span>
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                            <div class="catalog-menu" data-catalog-menu>
+                                <button class="catalog-option {% if not request.GET.category %}is-active{% endif %}" type="button" data-catalog-option data-value="">
+                                    <i class="bi bi-check-lg"></i>
+                                    <span>Barcha kataloglar</span>
+                                </button>
+                                {% for category in categories %}
+                                    <div class="catalog-item {% if category.sub_category.all %}catalog-item--group{% endif %}">
+                                        <button class="catalog-option {% if request.GET.category == category.title|lower %}is-active{% endif %}" type="button" data-catalog-option data-value="{{ category.title|lower }}">
+                                            <i class="bi bi-check-lg"></i>
+                                            <span>{{ category.title }}</span>
+                                            {% if category.sub_category.all %}
+                                                <b><i class="bi bi-chevron-right"></i></b>
+                                            {% endif %}
+                                        </button>
+                                        {% if category.sub_category.all %}
+                                            <div class="catalog-submenu">
+                                                {% for sub_category in category.sub_category.all %}
+                                                    <button class="catalog-option catalog-option--sub {% if request.GET.category == sub_category.title|lower %}is-active{% endif %}" type="button" data-catalog-option data-value="{{ sub_category.title|lower }}">
+                                                        <i class="bi bi-check-lg"></i>
+                                                        <span>{{ sub_category.title }}</span>
+                                                    </button>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                    <label class="search-field" for="header-search-input">
+                        <i class="bi bi-search"></i>
+                        <input id="header-search-input" type="search" name="q" value="{{ request.GET.q }}" placeholder="Mahsulot qidirish">
+                    </label>
+                    <button class="header-search__submit" type="submit" aria-label="Qidirish">
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
+
+                <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">
+                    <span></span>
+                    <span></span>
+                </button>
+
+                <nav class="primary-nav" id="primary-nav">
+                    <a href="{% url 'index' %}" aria-label="Bosh sahifa" title="Bosh sahifa"><i class="bi bi-house-door"></i></a>
+                    <a href="{% url 'blog' %}" aria-label="Blog" title="Blog"><i class="bi bi-grid-1x2"></i></a>
+                    <a href="{% url 'wishlist' %}" aria-label="Wishlist" title="Wishlist"><i class="bi bi-heart"></i></a>
+                    {% if request.user.is_authenticated %}
+                        <a href="{% url 'recently' %}" aria-label="Recently" title="Recently"><i class="bi bi-clock-history"></i></a>
+                        <a href="{% url 'profile' request.user.id %}" aria-label="Profil" title="Profil"><i class="bi bi-person"></i></a>
+                        <form action="{% url 'logout' %}" method="post" class="inline-form">
+                            {% csrf_token %}
+                            <button class="nav-button" type="submit">Chiqish</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'login' %}">Kirish</a>
+                        <a class="nav-accent" href="{% url 'signup' %}">A'zo bo'lish</a>
+                    {% endif %}
+                </nav>
+            </div>
+        </header>
+
+        {% if messages %}
+            <div class="toast-stack" aria-live="polite" aria-atomic="true">
+                {% for message in messages %}
+                    <div class="toast toast-{{ message.tags|default:'info' }}" data-toast>
+                        <div class="toast__content">
+                            <strong>
+                                {% if message.tags == 'success' %}
+                                    Muvaffaqiyat
+                                {% elif message.tags == 'warning' %}
+                                    Ogohlantirish
+                                {% elif message.tags == 'error' %}
+                                    Xatolik
+                                {% else %}
+                                    Xabar
+                                {% endif %}
+                            </strong>
+                            <p>{{ message }}</p>
+                        </div>
+                        <button class="toast__close" type="button" aria-label="Yopish" data-toast-close>
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+
+        {% if request.user.is_authenticated %}
+            <button class="cart-fab" type="button" data-cart-open>
+                <i class="bi bi-bag-check"></i>
+                <span>Savat</span>
+                <b data-cart-count>0</b>
+            </button>
+
+            <aside class="cart-drawer" data-cart-drawer aria-hidden="true">
+                <div class="cart-drawer__header">
+                    <div>
+                        <p class="eyebrow">My Cart</p>
+                        <h3>Tanlangan mahsulotlar</h3>
+                    </div>
+                    <div class="cart-drawer__actions">
+                        <button type="button" class="cart-clear" data-clear-cart title="Savatni tozalash">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                        <button type="button" class="cart-close" data-cart-close>
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="cart-drawer__items" data-cart-items>
+                    <p class="empty-state">Savat yuklanmoqda...</p>
+                </div>
+                <div class="promo-block">
+                <div class="promo-input-group">
+                    <input type="text" id="promo_input" placeholder="Promokod kiritish"> <button type="button" id="apply_promo_btn" class="button-apply">Qo'llash</button>
+                </div>
+                <p id="promo_msg"></p> 
+                
+                <div class="cart-total-summary">
+                    Jami: <span data-cart-total-price>$0.00</span>
+                </div>
+
+                <button type="button" class="button-checkout" data-open-checkout>Buyurtma berish</button>   
+            </div>
+
+                
+            </aside>
+            <div class="drawer-backdrop" data-cart-backdrop></div>
+
+            <div class="checkout-modal" data-checkout-modal aria-hidden="true">
+                <div class="checkout-modal__dialog">
+                    <div class="checkout-modal__header">
+                        <div>
+                            <p class="eyebrow">Checkout</p>
+                            <h3>Yetkazib berish manzili</h3>
+                        </div>
+                        <button type="button" class="cart-close" data-close-checkout>
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <form class="checkout-form" data-checkout-form>
+                        <label class="field-group">
+                            <span>Manzil</span>
+                            <textarea name="address" rows="5" placeholder="Buyurtma yetkaziladigan manzilni yozing" required></textarea>
+                        </label>
+                        <div class="checkout-form__actions">
+                            <button type="button" class="button button-secondary" data-close-checkout>Bekor qilish</button>
+                            <button type="submit" class="button button-primary" data-checkout-submit>
+                                <span>Buyurtmani yaratish</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+
+        <footer class="site-footer">
+            <div class="container footer-grid">
+                <div>
+                    <p class="eyebrow">TRUEMARKET</p>
+                    <h2>Mahsulotlar, kategoriyalar va blog postlari.</h2>
+                </div>
+                <div class="footer-links">
+                    <a href="{% url 'index' %}">Katalog</a>
+                    <a href="{% url 'blog' %}">Blog</a>
+                    <a href="{% url 'wishlist' %}">Saqlanganlar</a>
+                    {% if request.user.is_authenticated %}
+                        <a href="{% url 'recently' %}">Yaqinda ko'rilganlar</a>
+                        <a href="{% url 'profile' request.user.id %}">Kabinet</a>
+                    {% else %}
+                        <a href="{% url 'login' %}">Hisobga kirish</a>
+                    {% endif %}
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="{% static 'js/app.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

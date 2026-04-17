@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.title }} | TrueMarket{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container product-detail-grid reveal-group">
+        <div class="product-gallery reveal">
+            {% with hero=product.images.first %}
+                <div class="product-hero">
+                    {% if hero %}
+                        <img src="{{ hero.photo.url }}" alt="{{ product.title }}">
+                    {% else %}
+                        <div class="placeholder-card">Mahsulot rasmi mavjud emas</div>
+                    {% endif %}
+                </div>
+            {% endwith %}
+
+            <div class="thumb-grid">
+                {% for image in product.images.all %}
+                    <article class="thumb-tile {% cycle '' 'delay-1' 'delay-2' 'delay-3' %}">
+                        <img src="{{ image.photo.url }}" alt="{{ product.title }} {{ forloop.counter }}">
+                    </article>
+                {% empty %}
+                    <div class="thumb-tile empty">Galereya bo‘sh</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="product-summary reveal delay-1">
+            <p class="eyebrow">{{ product.category.title }}</p>
+            <h1>{{ product.title }}</h1>
+            <div class="price-row large">
+                <strong>${{ product.final_price }}</strong>
+                {% if product.discount %}
+                    <span>${{ product.price }}</span>
+                    <b class="badge">-{{ product.discount }}%</b>
+                {% endif %}
+            </div>
+            <p class="lead">{{ product.desc }}</p>
+
+            <div class="meta-grid">
+                <article>
+                    <span>Ko‘rishlar</span>
+                    <strong>{{ product_view_count }}</strong>
+                </article>
+                <article>
+                    <span>Sharhlar</span>
+                    <strong>{{ comments|length }}</strong>
+                </article>
+                <article>
+                    <span>Sotuvchi</span>
+                    <strong>{{ product.user.username }}</strong>
+                </article>
+            </div>
+
+            <div class="hero-actions">
+                <div class="quantity-box">
+                    <label for="product-quantity">Soni</label>
+                    <input id="product-quantity" type="number" min="1" value="1" data-product-quantity>
+                </div>
+                <button
+                    class="icon-button icon-button-large icon-button-cart"
+                    type="button"
+                    data-add-to-cart
+                    data-product-id="{{ product.id }}"
+                    data-quantity-source="[data-product-quantity]"
+                    aria-label="Savatga qo'shish">
+                    <i class="bi bi-bag-plus"></i>
+                </button>
+                <button
+                    class="icon-button icon-button-large"
+                    type="button"
+                    data-toggle-saved
+                    data-product-id="{{ product.id }}"
+                    aria-label="Wishlistga qo‘shish">
+                    <i class="bi bi-heart"></i>
+                </button>
+                <a class="button button-secondary" href="{% url 'index' %}">Katalogga qaytish</a>
+            </div>
+
+            <div class="detail-panel">
+                <h2>Mahsulot tavsifi</h2>
+                <p>{{ product.desc }}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section-dark">
+    <div class="container">
+        <div class="section-heading reveal-group">
+            <div class="reveal">
+                <p class="eyebrow">Comments</p>
+                <h2>Foydalanuvchi mulohazalari</h2>
+            </div>
+        </div>
+
+        {% if request.user.is_authenticated %}
+            <div class="comment-form-shell reveal-group">
+                {% if user_comment %}
+                    <form method="post" action="{% url 'comment-update' user_comment.id %}" class="comment-form reveal">
+                        {% csrf_token %}
+                        <div class="comment-form__top">
+                            <h3>Sharhingizni yangilang</h3>
+                            <div class="star-rating">
+                                {% for number in "12345" %}
+                                    <input type="radio" id="rate-update-{{ forloop.revcounter }}" name="rate" value="{{ forloop.revcounter }}" {% if user_comment.rate == forloop.revcounter %}checked{% endif %}>
+                                    <label for="rate-update-{{ forloop.revcounter }}" aria-label="{{ forloop.revcounter }} yulduz">
+                                        <i class="bi bi-star-fill"></i>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <textarea name="text" rows="4" placeholder="Mahsulot haqidagi fikringiz">{{ user_comment.text }}</textarea>
+                        <div class="comment-form__actions">
+                            <button class="button button-primary" type="submit">Yangilash</button>
+                        </div>
+                    </form>
+                    <div class="comment-form__actions comment-form__actions--inline">
+                            <form method="post" action="{% url 'comment-delete' user_comment.id %}">
+                                {% csrf_token %}
+                                <button class="button button-ghost" type="submit">O‘chirish</button>
+                            </form>
+                    </div>
+                {% else %}
+                    <form method="post" action="{% url 'comment-create' product.id %}" class="comment-form reveal">
+                        {% csrf_token %}
+                        <div class="comment-form__top">
+                            <h3>Sharh qoldiring</h3>
+                            <div class="star-rating">
+                                {% for number in "12345" %}
+                                    <input type="radio" id="rate-create-{{ forloop.revcounter }}" name="rate" value="{{ forloop.revcounter }}" {% if forloop.first %}checked{% endif %}>
+                                    <label for="rate-create-{{ forloop.revcounter }}" aria-label="{{ forloop.revcounter }} yulduz">
+                                        <i class="bi bi-star-fill"></i>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <textarea name="text" rows="4" placeholder="Mahsulot haqidagi fikringiz"></textarea>
+                        <div class="comment-form__actions">
+                            <button class="button button-primary" type="submit">Sharh yuborish</button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="empty-state reveal">Sharh qoldirish uchun hisobga kiring.</p>
+        {% endif %}
+
+        <div class="comment-grid reveal-group">
+            {% for comment in comments %}
+                <article class="comment-card reveal {% cycle '' 'delay-1' 'delay-2' 'delay-3' %}">
+                    <div class="comment-card__top">
+                        <strong>{{ comment.user.username }}</strong>
+                        <span>{{ comment.created_at|date:"d M Y" }}</span>
+                    </div>
+                    <div class="rating-row">
+                        {% for _ in "12345" %}
+                            <i class="bi {% if forloop.counter <= comment.rate %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+                        {% endfor %}
+                    </div>
+                    <p>{{ comment.text|default:"Foydalanuvchi matn qoldirmagan." }}</p>
+                </article>
+            {% empty %}
+                <p class="empty-state reveal">Bu mahsulot uchun sharh qoldirilmagan.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-heading reveal-group">
+            <div class="reveal">
+                <p class="eyebrow">Related</p>
+                <h2>O‘xshash mahsulotlar</h2>
+            </div>
+        </div>
+        <div class="product-grid reveal-group">
+            {% for related in related_products %}
+                <article class="product-card reveal {% cycle '' 'delay-1' 'delay-2' 'delay-3' %}">
+                    <a class="product-card__media product-media-rotator" href="{% url 'product_detail' related.id %}" data-images="{% for image in related.images.all %}{{ image.photo.url }}{% if not forloop.last %}||{% endif %}{% endfor %}">
+                        {% with primary_image=related.images.first %}
+                            {% if primary_image %}
+                                <img src="{{ primary_image.photo.url }}" alt="{{ related.title }}">
+                            {% else %}
+                                <div class="placeholder-card compact">Rasm yo‘q</div>
+                            {% endif %}
+                        {% endwith %}
+                        {% if related.discount %}<span class="badge">-{{ related.discount }}%</span>{% endif %}
+                    </a>
+                    <div class="product-card__body">
+                        <p>{{ related.category.title }}</p>
+                        <h3><a href="{% url 'product_detail' related.id %}">{{ related.title }}</a></h3>
+                        <div class="price-row">
+                            <strong>${{ related.final_price }}</strong>
+                            {% if related.discount %}<span>${{ related.price }}</span>{% endif %}
+                        </div>
+                        <div class="card-actions">
+                            <button class="icon-button icon-button-cart" type="button" data-add-to-cart data-product-id="{{ related.id }}" data-quantity="1" aria-label="Savatga qo'shish">
+                                <i class="bi bi-bag-plus"></i>
+                            </button>
+                            <button class="icon-button" type="button" data-toggle-saved data-product-id="{{ related.id }}" aria-label="Wishlistga qo'shish">
+                                <i class="bi bi-heart"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            {% empty %}
+                <p class="empty-state reveal">O‘xshash mahsulot topilmadi.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-heading reveal-group">
+            <div class="reveal">
+                <p class="eyebrow">Categories</p>
+                <h2>Boshqa yo‘nalishlar</h2>
+            </div>
+        </div>
+        <div class="category-cloud reveal-group">
+            {% for category in categories %}
+                <article class="category-chip reveal {% cycle '' 'delay-1' 'delay-2' 'delay-3' %}">
+                    <span>{{ forloop.counter|stringformat:"02d" }}</span>
+                    <strong>{{ category.title }}</strong>
+                    <small>{% if category.id == product.category.id %}Joriy kategoriya{% else %}Ko‘rib chiqish uchun{% endif %}</small>
+                </article>
+            {% empty %}
+                <p class="empty-state reveal">Kategoriya ma'lumotlari topilmadi.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
